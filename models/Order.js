@@ -9,6 +9,10 @@ const orderSchema = new mongoose.Schema({
     recipientName: { type: String, required: true },
     recipientPhone: { type: String, required: true },
     price: { type: Number },
+    images: {
+        type: [String], // Array of image URLs or file paths
+        validate: [arrayLimit, '{PATH} exceeds the limit of 4']
+    },
     status: {
         type: String,
         enum: ["pending", "assigned", "picked_up", "in_transit", "delivered", "cancelled"],
@@ -16,6 +20,11 @@ const orderSchema = new mongoose.Schema({
     },
     currentLocation: { lat: Number, lng: Number }
 }, { timestamps: true });
+
+// Custom validator to limit images array to 4
+function arrayLimit(val) {
+    return val.length <= 4;
+}
 
 export default mongoose.model("Order", orderSchema);
 

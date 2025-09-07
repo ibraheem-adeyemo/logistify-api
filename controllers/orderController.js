@@ -68,3 +68,104 @@ export const updateOrderStatus = async (req, res) => {
         res.status(400).json({ message: error.message });
     }
 }
+
+export const uploadOrderImages = async (req, res) => {
+    try {
+        const order = await Order.findById(req.params.id);
+        if (!order) {
+            return res.status(404).json({ message: "Order not found" });
+        }
+
+        // Only the customer who created the order can upload images
+        if (order.customer.toString() !== req.user._id.toString()) {
+            return res.status(403).json({ message: "Not authorized to upload images for this order" });
+        }
+
+        if (!req.files || req.files.length === 0) {
+            return res.status(400).json({ message: "No images uploaded" });
+        }
+
+        // Append new image URLs to the existing images array
+        const imageUrls = req.files.map(file => `/uploads/${file.filename}`);
+        order.images = order.images.concat(imageUrls);
+
+        // Ensure we don't exceed the limit of 4 images
+        if (order.images.length > 4) {
+            return res.status(400).json({ message: "Cannot upload more than 4 images" });
+        }
+
+        const updatedOrder = await order.save();
+        res.json(updatedOrder);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
+    }
+}
+
+export const getOrderById = async (req, res) => {
+    try {
+        const order = await Order.findById(req.params.id).populate("customer driver", "name phone");
+        if (!order) {
+            return res.status(404).json({ message: "Order not found" });
+        }
+
+        // Customers can only access their own orders
+        if (req.user.role === "customer" && order.customer._id.toString() !== req.user._id.toString()) {
+            return res.status(403).json({ message: "Not authorized to view this order" });
+        }
+
+        // Drivers can only access their assigned orders
+        if (req.user.role === "driver" && (!order.driver || order.driver._id.toString() !== req.user._id.toString())) {
+            return res.status(403).json({ message: "Not authorized to view this order" });
+        }
+
+        res.json(order);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
+    }
+}
+
+export const updateOrderLocation = async (req, res) => {
+    try {
+        const order = await Order.findById(req.params.id);
+        if (!order) {
+            return res.status(404).json({ message: "Order not found" });
+        }
+
+        // Only the assigned driver can update the location
+        if (req.user.role !== "driver" || order.driver.toString() !== req.user._id.toString()) {
+            return res.status(403).json({ message: "Not authorized to update location for this order" });
+        }
+
+        if (!req.body.currentLocation || typeof req.body.currentLocation.lat !== 'number' || typeof req.body.currentLocation.lng !== 'number') {
+            return res.status(400).json({ message: "Invalid location data" });
+        }
+
+        order.currentLocation = req.body.currentLocation;
+        const updatedOrder = await order.save();
+        res.json(updatedOrder);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
+    }
+}
+
+export const updateOrderRecipient = async (req, res) => {
+    try {
+        const order = await Order.findById(req.params.id);
+        if (!order) {
+            return res.status(404).json({ message: "Order not found" });
+        }
+
+        // Only the customer who created the order can update recipient details
+        if (order.customer.toString() !== req.user._id.toString()) {
+            return res.status(403).json({ message: "Not authorized to update recipient for this order" });
+        }
+
+        order.recipientName = req.body.recipientName || order.recipientName;
+        order.recipientPhone = req.body.recipientPhone || order.recipientPhone;
+
+        const updatedOrder = await order.save();
+        res.json(updatedOrder);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
+    }
+}

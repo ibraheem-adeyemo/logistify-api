@@ -1,5 +1,5 @@
 import express from "express";
-import { getProfile, login, register } from "../controllers/userController.js";
+import { getProfile, login, register, getAllUsers } from "../controllers/userController.js";
 import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
@@ -12,5 +12,8 @@ router.post("/login", login);
 
 // get user profile
 router.get("/profile", protect, getProfile);
+
+// Get all users
+router.get("/", protect, getAllUsers);
 
 export default router;
